@@ -1,0 +1,2056 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>مدير الميزانية</title>
+
+<!-- PWA Meta Tags -->
+<meta name="application-name" content="مدير الميزانية">
+<meta name="description" content="تطبيق إدارة الميزانية الشهرية بالدينار العراقي">
+<meta name="theme-color" content="#0f0f1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ميزانيتي">
+<meta name="msapplication-TileColor" content="#6366f1">
+<meta name="msapplication-tap-highlight" content="no">
+
+<!-- PWA Icons (inline SVG as data URI) -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='%236366f1'/><text y='340' x='80' font-size='320' font-family='serif'>💰</text></svg>">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='%236366f1'/><text y='340' x='80' font-size='320' font-family='serif'>💰</text></svg>">
+
+<!-- Web App Manifest (inline) -->
+<link rel="manifest" href="data:application/manifest+json,{
+  %22name%22:%22مدير الميزانية الشهرية%22,
+  %22short_name%22:%22ميزانيتي%22,
+  %22description%22:%22تطبيق إدارة الميزانية بالدينار العراقي%22,
+  %22start_url%22:%22.%22,
+  %22display%22:%22standalone%22,
+  %22background_color%22:%22%230f0f1a%22,
+  %22theme_color%22:%22%236366f1%22,
+  %22orientation%22:%22portrait%22,
+  %22lang%22:%22ar%22,
+  %22dir%22:%22rtl%22,
+  %22icons%22:[{%22src%22:%22data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='%236366f1'/><text y='340' x='80' font-size='320'>💰</text></svg>%22,%22sizes%22:%22512x512%22,%22type%22:%22image/svg+xml%22,%22purpose%22:%22any maskable%22}]
+}">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;700;800&family=Roboto:wght@400;500;700&display=swap');
+  :root {
+    --bg-body:#060610; --bg-phone:#0f0f1a; --bg-card:rgba(255,255,255,0.04);
+    --bg-input:rgba(255,255,255,0.06); --bg-input-border:rgba(255,255,255,0.1);
+    --bg-nav:rgba(15,15,26,0.97); --bg-sticky:#0f0f1a; --bg-modal:#1e1e35;
+    --text-primary:#e2e8f0; --text-secondary:#94a3b8; --text-muted:#64748b;
+    --border-nav:rgba(255,255,255,0.06); --border-card:rgba(255,255,255,0.08);
+    --ph-ring1:#1a1a2e; --ph-ring2:#0d0d1a;
+  }
+  body.light {
+    --bg-body:#e8d8f8; --bg-phone:#F0E8FC; --bg-card:rgba(0,0,0,0.04);
+    --bg-input:rgba(0,0,0,0.05); --bg-input-border:rgba(0,0,0,0.12);
+    --bg-nav:rgba(240,232,252,0.97); --bg-sticky:#F0E8FC; --bg-modal:#f9f3ff;
+    --text-primary:#1e1b4b; --text-secondary:#475569; --text-muted:#94a3b8;
+    --border-nav:rgba(0,0,0,0.08); --border-card:rgba(0,0,0,0.08);
+    --ph-ring1:#d8bff5; --ph-ring2:#c9a8f0;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  input, textarea { user-select: text; -webkit-user-select: text; }
+  body {
+    background: var(--bg-body);
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh;
+    font-family: 'Noto Kufi Arabic', 'Roboto', 'Segoe UI', sans-serif;
+    transition: background 0.35s;
+  }
+  ::-webkit-scrollbar { display: none; }
+
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--bg-phone);
+    border-radius: 44px;
+    box-shadow: 0 0 0 8px var(--ph-ring1), 0 30px 80px rgba(0,0,0,0.8), 0 0 0 9px var(--ph-ring2);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    position: relative;
+    transition: background 0.35s, box-shadow 0.35s;
+  }
+
+  .content { flex: 1; overflow-y: auto; scroll-behavior: smooth; }
+  .screen { padding-bottom: 80px; min-height: 100%; display: none; }
+  .screen.active { display: block; }
+
+  .home-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 20px 8px;
+    background: linear-gradient(180deg, #1e1b4b 0%, transparent 100%);
+  }
+  .month-selector { display: flex; align-items: center; gap: 10px; }
+  .arrow-btn {
+    background: rgba(255,255,255,0.1); border: none; color: #e2e8f0;
+    border-radius: 8px; width: 28px; height: 28px; cursor: pointer; font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .month-label { font-size: 18px; font-weight: 700; color: #e2e8f0; margin: 0 6px; }
+  .header-sub { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+  .avatar-circle {
+    width: 44px; height: 44px; border-radius: 22px;
+    background: linear-gradient(135deg,#818cf8,#6366f1);
+    display: flex; align-items: center; justify-content: center; font-size: 22px;
+  }
+  .balance-card {
+    margin: 12px 16px; border-radius: 20px; padding: 20px;
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+    border: 1px solid rgba(129,140,248,0.3);
+  }
+  .balance-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 4px; }
+  .balance-amount { font-size: 30px; font-weight: 800; letter-spacing: -1px; }
+  .overspend-badge { font-size: 12px; color: #fbbf24; margin-top: 4px; }
+  .balance-row { display: flex; margin-top: 16px; align-items: center; }
+  .balance-stat { flex: 1; display: flex; gap: 8px; align-items: center; }
+  .balance-divider { width: 1px; height: 36px; background: rgba(255,255,255,0.1); }
+  .income-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: rgba(74,222,128,0.15); color: #4ade80;
+    display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink:0;
+  }
+  .expense-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: rgba(248,113,113,0.15); color: #f87171;
+    display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink:0;
+  }
+  .stat-label { font-size: 11px; color: var(--text-secondary); }
+  .stat-amt { font-size: 15px; font-weight: 700; }
+  .section { margin: 8px 16px 0; }
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .section-title { font-size: 16px; font-weight: 700; color: var(--text-primary); }
+  .see-all-btn { font-size: 13px; color: #818cf8; background: none; border: none; cursor: pointer; font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif; }
+  .cat-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; }
+  .cat-left { display: flex; align-items: center; gap: 10px; flex: 1; }
+  .cat-icon {
+    width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+    background: var(--bg-card); border-radius: 10px; font-size: 20px; flex-shrink: 0;
+  }
+  .cat-name { font-size: 14px; color: var(--text-primary); font-weight: 600; }
+  .cat-spent { font-size: 12px; color: var(--text-secondary); }
+  .progress-bar { width: 80px; height: 6px; background: var(--bg-input-border); border-radius: 3px; overflow: hidden; flex-shrink: 0; }
+  .progress-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+  .txn-card {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+    background: var(--bg-card); border-radius: 14px; padding: 10px 12px;
+    border: 1px solid var(--border-card);
+  }
+  .txn-icon {
+    width: 42px; height: 42px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;
+  }
+  .txn-info { flex: 1; }
+  .txn-desc { font-size: 14px; color: var(--text-primary); font-weight: 600; }
+  .txn-date-label { font-size: 12px; color: var(--text-muted); }
+  .txn-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .txn-amount { font-size: 14px; font-weight: 700; }
+  .delete-btn { background: none; border: none; cursor: pointer; font-size: 16px; opacity: 0.6; }
+  .empty-msg { color: var(--text-muted); text-align: center; padding: 20px 0; font-size: 14px; }
+  .page-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 16px 8px; border-bottom: 1px solid var(--border-nav);
+    position: sticky; top: 0; background: var(--bg-sticky); z-index: 10;
+  }
+  .page-title { font-size: 18px; font-weight: 700; color: var(--text-primary); }
+  .back-btn {
+    background: var(--bg-card); border: 1px solid var(--border-card); color: var(--text-primary);
+    border-radius: 10px; width: 36px; height: 36px; cursor: pointer; font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .add-header-btn {
+    background: linear-gradient(135deg,#818cf8,#6366f1); border: none; color: #fff;
+    border-radius: 10px; width: 36px; height: 36px; cursor: pointer; font-size: 22px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .save-header-btn {
+    background: linear-gradient(135deg,#4ade80,#16a34a); border: none; color: #fff;
+    border-radius: 10px; padding: 6px 14px; cursor: pointer; font-size: 14px; font-weight: 700;
+    font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif;
+  }
+  .ph-spacer { width: 36px; }
+  .filter-scroll { display: flex; gap: 8px; padding: 10px 16px; overflow-x: auto; flex-wrap: nowrap; }
+  .filter-chip {
+    flex-shrink: 0; background: var(--bg-card); border: 1px solid var(--border-card);
+    color: var(--text-secondary); border-radius: 20px; padding: 5px 12px; cursor: pointer; font-size: 12px;
+    white-space: nowrap; font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif;
+  }
+  .filter-chip.active { background: linear-gradient(135deg,#818cf8,#6366f1); color: #fff; border-color: transparent; }
+  .txn-list { padding: 4px 16px 0; }
+  .add-form { padding: 16px 16px 100px; }
+  .type-toggle { display: flex; gap: 8px; margin-bottom: 20px; background: var(--bg-card); border-radius: 14px; padding: 4px; }
+  .type-btn {
+    flex: 1; padding: 10px; border-radius: 10px; border: none;
+    background: transparent; color: var(--text-secondary); cursor: pointer; font-size: 15px; font-weight: 600;
+    font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif; transition: all 0.2s;
+  }
+  .type-btn.expense-active { background: linear-gradient(135deg,#f87171,#dc2626); color: #fff; }
+  .type-btn.income-active  { background: linear-gradient(135deg,#4ade80,#16a34a); color: #fff; }
+  .form-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; display: block; margin-top: 14px; }
+  .form-input {
+    width: 100%; padding: 12px 14px; background: var(--bg-input);
+    border: 1px solid var(--bg-input-border); border-radius: 12px; color: var(--text-primary);
+    font-size: 15px; outline: none; direction: rtl; font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif;
+  }
+  .cat-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 4px; max-height: 280px; overflow-y: auto; }
+  .cat-chip {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 10px 4px; background: var(--bg-card);
+    border: 1px solid var(--border-card); border-radius: 12px; cursor: pointer;
+    font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif; color: var(--text-secondary); transition: all 0.2s;
+  }
+  .cat-chip.selected { color: #fff; }
+  .cat-chip-name { font-size: 10px; }
+  .save-btn {
+    width: 100%; margin-top: 24px; padding: 14px;
+    background: linear-gradient(135deg,#818cf8,#6366f1); border: none;
+    border-radius: 14px; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
+    font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif;
+  }
+  .budget-info { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; padding: 12px 0; }
+  .budget-card { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+  .budget-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .budget-cat-left { display: flex; align-items: center; gap: 10px; }
+  .budget-input {
+    width: 110px; padding: 8px 10px; background: var(--bg-input);
+    border: 1px solid var(--bg-input-border); border-radius: 10px; color: var(--text-primary);
+    font-size: 13px; text-align: center; direction: ltr; outline: none;
+    font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif;
+  }
+  .budget-progress { height: 6px; background: var(--bg-input); border-radius: 4px; overflow: hidden; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; padding-top: 12px; }
+  .stat-card { border-radius: 16px; padding: 16px; color: #fff; }
+  .stat-card-label { font-size: 12px; opacity: 0.8; margin-bottom: 6px; }
+  .stat-card-amount { font-size: 16px; font-weight: 800; }
+  .stat-card-full { border-radius: 16px; padding: 16px; color: #fff; margin-bottom: 20px; }
+  .stats-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .stats-left { display: flex; align-items: center; gap: 6px; min-width: 110px; font-size: 14px; color: var(--text-primary); font-weight: 600; }
+  .stats-bar-wrap { flex: 1; height: 8px; background: var(--bg-input); border-radius: 4px; overflow: hidden; }
+  .stats-bar { height: 100%; border-radius: 4px; transition: width 0.4s; }
+  .stats-amt { font-size: 13px; font-weight: 700; min-width: 100px; text-align: left; color: var(--text-primary); }
+  .section-pad { padding: 0 16px 100px; }
+  .bottom-nav {
+    display: flex; justify-content: space-around; align-items: center;
+    padding: 8px 0 20px; background: var(--bg-nav);
+    border-top: 1px solid var(--border-nav); flex-shrink: 0;
+    backdrop-filter: blur(10px);
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    background: none; border: none; cursor: pointer; padding: 4px 6px;
+    border-radius: 12px; transition: all 0.2s; font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif;
+  }
+  .nav-item.active { background: rgba(129,140,248,0.15); }
+  .nav-label { font-size: 10px; color: var(--text-muted); }
+  .toast {
+    position: absolute; bottom: 90px; left: 50%; transform: translateX(-50%);
+    border-radius: 12px; padding: 10px 20px; color: #fff; font-size: 14px; font-weight: 600;
+    z-index: 100; white-space: nowrap; box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    opacity: 0; transition: opacity 0.3s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+  .toast.success { background: #22c55e; }
+  .toast.error   { background: #ef4444; }
+  .overlay {
+    position: absolute; inset: 0; background: rgba(0,0,0,0.6);
+    display: none; align-items: center; justify-content: center; z-index: 200;
+  }
+  .overlay.show { display: flex; }
+  .modal { background: var(--bg-modal); border-radius: 20px; padding: 24px; width: 300px; text-align: center; }
+  .modal-title { font-size: 17px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+  .modal-text  { font-size: 14px; color: var(--text-secondary); margin-bottom: 20px; }
+  .modal-btns  { display: flex; gap: 10px; }
+  .cancel-btn {
+    flex: 1; padding: 10px; background: var(--bg-card); border: 1px solid var(--border-card);
+    border-radius: 12px; color: var(--text-primary); cursor: pointer; font-size: 14px; font-weight: 600;
+    font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif;
+  }
+  .confirm-delete-btn {
+    flex: 1; padding: 10px; background: linear-gradient(135deg,#f87171,#dc2626);
+    border: none; border-radius: 12px; color: #fff; cursor: pointer; font-size: 14px; font-weight: 700;
+    font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif;
+  }
+  /* ── SETTINGS ── */
+  .settings-hero {
+    margin: 0; padding: 24px 20px 20px;
+    background: linear-gradient(135deg,#312e81,#1e1b4b);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  body.light .settings-hero { background: linear-gradient(135deg,#818cf8,#6366f1); }
+  .settings-avatar {
+    width: 64px; height: 64px; border-radius: 32px;
+    background: rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center;
+    font-size: 32px; margin-bottom: 4px;
+  }
+  .settings-name { font-size: 18px; font-weight: 800; color: #fff; }
+  .settings-sub  { font-size: 12px; color: rgba(255,255,255,0.7); }
+  .settings-section { padding: 16px 16px 0; }
+  .settings-section-label {
+    font-size: 11px; font-weight: 700; color: #818cf8; letter-spacing: 1px;
+    text-transform: uppercase; margin-bottom: 8px; padding-right: 4px;
+  }
+  .settings-group { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: 16px; overflow: hidden; margin-bottom: 16px; }
+  .settings-row {
+    display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+    border-bottom: 1px solid var(--border-card); cursor: pointer;
+    transition: background 0.15s;
+  }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-row:hover { background: rgba(129,140,248,0.06); }
+  .settings-row-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;
+  }
+  .settings-row-text { flex: 1; }
+  .settings-row-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+  .settings-row-desc  { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+  .settings-row-right { display: flex; align-items: center; gap: 8px; }
+  .settings-chevron { font-size: 16px; color: var(--text-muted); }
+  /* Toggle switch */
+  .toggle-wrap { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+  .toggle-wrap input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .toggle-slider {
+    position: absolute; inset: 0; background: rgba(255,255,255,0.15);
+    border-radius: 12px; cursor: pointer; transition: background 0.25s;
+  }
+  .toggle-slider::before {
+    content: ''; position: absolute; width: 18px; height: 18px;
+    left: 3px; top: 3px; background: #fff; border-radius: 50%;
+    transition: transform 0.25s; box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  }
+  .toggle-wrap input:checked + .toggle-slider { background: linear-gradient(135deg,#818cf8,#6366f1); }
+  .toggle-wrap input:checked + .toggle-slider::before { transform: translateX(20px); }
+  /* Settings modal inner form */
+  .modal-input {
+    width: 100%; padding: 11px 14px; background: var(--bg-input);
+    border: 1px solid var(--bg-input-border); border-radius: 12px; color: var(--text-primary);
+    font-size: 15px; outline: none; direction: rtl; font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif;
+    margin-bottom: 10px; text-align: center;
+  }
+  .modal-input::placeholder { color: var(--text-muted); }
+  .modal-action-btn {
+    width: 100%; padding: 12px; border: none; border-radius: 12px;
+    font-size: 15px; font-weight: 700; cursor: pointer; font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif;
+    margin-bottom: 8px;
+  }
+  .btn-primary { background: linear-gradient(135deg,#818cf8,#6366f1); color: #fff; }
+  .btn-danger  { background: linear-gradient(135deg,#f87171,#dc2626); color: #fff; }
+  .btn-neutral { background: var(--bg-card); border: 1px solid var(--border-card) !important; color: var(--text-primary); }
+  /* Lock screen */
+  .lock-screen {
+    position: absolute; inset: 0; background: #0a0a18;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 500; gap: 16px; border-radius: 44px;
+  }
+  body.light .lock-screen { background: #F0E8FC; }
+  .lock-screen.show { display: flex; }
+  .lock-icon { font-size: 56px; }
+  .lock-title { font-size: 22px; font-weight: 800; color: var(--text-primary); }
+  .lock-subtitle { font-size: 14px; color: var(--text-secondary); }
+  .lock-input {
+    width: 220px; padding: 14px; text-align: center; letter-spacing: 6px;
+    background: var(--bg-input); border: 1px solid var(--bg-input-border);
+    border-radius: 16px; color: var(--text-primary); font-size: 20px; outline: none;
+    font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif;
+  }
+  .lock-btn {
+    width: 220px; padding: 14px; background: linear-gradient(135deg,#818cf8,#6366f1);
+    border: none; border-radius: 16px; color: #fff; font-size: 16px; font-weight: 700;
+    cursor: pointer; font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif;
+  }
+  .lock-error { font-size: 13px; color: #f87171; min-height: 18px; }
+
+  /* ── CALCULATOR ── */
+  .calc-display {
+    margin: 6px 16px 4px; border-radius: 16px; padding: 6px 16px 6px;
+    background: linear-gradient(135deg,#1e1b4b 0%,#312e81 100%);
+    border: 1px solid rgba(129,140,248,0.3); min-height: 52px;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  body.light .calc-display { background: linear-gradient(135deg,#6366f1,#818cf8); }
+  .calc-expr { font-size: 14px; color: rgba(255,255,255,0.55); min-height: 20px; text-align: left; direction: ltr; word-break: break-all; }
+  .calc-result {
+    font-size: 38px; font-weight: 800; color: #fff; text-align: left;
+    direction: ltr; letter-spacing: -1px; word-break: break-all; line-height: 1.1; margin-top: 4px;
+  }
+  .calc-btns { padding: 8px 14px 0; display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; }
+  .cb {
+    height: 64px; border-radius: 18px; border: none; cursor: pointer;
+    font-size: 20px; font-weight: 700; font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif;
+    transition: transform 0.08s, opacity 0.08s; display: flex; align-items: center; justify-content: center;
+  }
+  .cb:active { transform: scale(0.93); opacity: 0.8; }
+  .cb-num  { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.1); color: #e2e8f0; }
+  .cb-op   { background: rgba(129,140,248,0.35); color: #c4b5fd; }
+  .cb-eq   { background: linear-gradient(135deg,#818cf8,#6366f1); color: #fff; grid-column: span 2; }
+  .cb-clr  { background: rgba(248,113,113,0.35); color: #fca5a5; }
+  .cb-del  { background: rgba(251,191,36,0.35); color: #fde68a; }
+  .cb-zero { grid-column: span 2; }
+  .cb-pct  { background: rgba(74,222,128,0.35); color: #86efac; }
+  .cb-sign { background: rgba(56,189,248,0.35); color: #7dd3fc; }
+  body.light .cb-num  { background: rgba(0,0,0,0.08); border: 1px solid rgba(0,0,0,0.1); color: #1e1b4b; }
+  body.light .cb-op   { background: rgba(99,102,241,0.18); color: #4f46e5; }
+  body.light .cb-clr  { background: rgba(220,38,38,0.15); color: #dc2626; }
+  body.light .cb-del  { background: rgba(217,119,6,0.15); color: #d97706; }
+  body.light .cb-pct  { background: rgba(22,163,74,0.15); color: #16a34a; }
+  body.light .cb-sign { background: rgba(2,132,199,0.15); color: #0284c7; }
+  .calc-use-btn {
+    margin: 12px 14px 0; width: calc(100% - 28px); padding: 12px;
+    background: linear-gradient(135deg,#4ade80,#16a34a); border: none;
+    border-radius: 14px; color: #fff; font-size: 14px; font-weight: 700;
+    cursor: pointer; font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif; display: none;
+  }
+  .calc-history { margin: 10px 16px 0; padding-bottom: 100px; }
+  .calc-hist-title { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .calc-hist-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 7px 12px; background: var(--bg-card); border: 1px solid var(--border-card);
+    border-radius: 10px; margin-bottom: 6px; font-size: 13px; cursor: pointer;
+  }
+  .calc-hist-expr { color: var(--text-secondary); direction: ltr; }
+  .calc-hist-val  { color: #818cf8; font-weight: 700; direction: ltr; }
+
+  /* ── TASKS SCREEN ── */
+  .tasks-header-banner {
+    margin: 12px 16px; border-radius: 20px; padding: 18px 20px;
+    background: linear-gradient(135deg, #0f3460 0%, #1a1a4e 100%);
+    border: 1px solid rgba(56,189,248,0.3);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .tasks-banner-left {}
+  .tasks-banner-title { font-size: 14px; color: rgba(255,255,255,0.7); margin-bottom: 2px; }
+  .tasks-banner-counts { font-size: 24px; font-weight: 800; color: #fff; }
+  .tasks-banner-sub { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 2px; }
+  .tasks-banner-icon { font-size: 40px; }
+  .task-tabs { display: flex; gap: 8px; padding: 0 16px 12px; }
+  .task-tab {
+    flex: 1; padding: 8px; background: var(--bg-card); border: 1px solid var(--border-card);
+    border-radius: 12px; color: var(--text-secondary); cursor: pointer; font-size: 12px; font-weight: 600;
+    font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif; text-align: center; transition: all 0.2s;
+  }
+  .task-tab.active { background: linear-gradient(135deg,#38bdf8,#0284c7); color: #fff; border-color: transparent; }
+  .tasks-list { padding: 0 16px; }
+  .task-item {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+    background: var(--bg-card); border-radius: 14px; padding: 12px 14px;
+    border: 1px solid var(--border-card); transition: opacity 0.2s;
+  }
+  .task-item.done { opacity: 0.5; }
+  .task-check {
+    width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--bg-input-border);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    flex-shrink: 0; transition: all 0.2s; font-size: 14px;
+  }
+  .task-check.checked { background: linear-gradient(135deg,#4ade80,#16a34a); border-color: transparent; color: #fff; }
+  .task-body { flex: 1; }
+  .task-title-text { font-size: 14px; color: var(--text-primary); font-weight: 600; line-height: 1.3; }
+  .task-item.done .task-title-text { text-decoration: line-through; color: var(--text-muted); }
+  .task-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; display: flex; gap: 6px; align-items: center; }
+  .task-priority-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .task-actions { display: flex; gap: 6px; }
+  .task-del-btn { background: none; border: none; cursor: pointer; font-size: 15px; opacity: 0.5; }
+  .add-task-form { padding: 12px 16px; border-bottom: 1px solid var(--border-nav); background: var(--bg-sticky); }
+  .add-task-row { display: flex; gap: 8px; }
+  .add-task-input {
+    flex: 1; padding: 10px 14px; background: var(--bg-input);
+    border: 1px solid var(--bg-input-border); border-radius: 12px; color: var(--text-primary);
+    font-size: 14px; outline: none; direction: rtl; font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif;
+  }
+  .add-task-btn {
+    padding: 10px 16px; background: linear-gradient(135deg,#38bdf8,#0284c7); border: none;
+    border-radius: 12px; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
+    font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif; white-space: nowrap;
+  }
+  .task-priority-row { display: flex; gap: 6px; margin-top: 8px; }
+  .priority-chip {
+    padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; cursor: pointer;
+    border: 1px solid transparent; font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif;
+    background: var(--bg-card); color: var(--text-secondary); border-color: var(--border-card);
+    transition: all 0.2s;
+  }
+  .priority-chip.sel-high { background: rgba(248,113,113,0.3); color: #f87171; border-color: #f87171; }
+  .priority-chip.sel-med  { background: rgba(251,191,36,0.3);  color: #fbbf24; border-color: #fbbf24; }
+  .priority-chip.sel-low  { background: rgba(74,222,128,0.3);  color: #4ade80; border-color: #4ade80; }
+
+  /* ── NOTES SCREEN ── */
+  .notes-header-banner {
+    margin: 12px 16px; border-radius: 20px; padding: 18px 20px;
+    background: linear-gradient(135deg, #2d1b69 0%, #1a0f3a 100%);
+    border: 1px solid rgba(167,139,250,0.3);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .notes-banner-title { font-size: 14px; color: rgba(255,255,255,0.7); margin-bottom: 2px; }
+  .notes-banner-count { font-size: 24px; font-weight: 800; color: #fff; }
+  .notes-banner-sub { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 2px; }
+  .notes-banner-icon { font-size: 40px; }
+  .notes-grid { padding: 0 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .note-card {
+    border-radius: 16px; padding: 14px; cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.08); position: relative;
+    min-height: 100px; display: flex; flex-direction: column; gap: 6px;
+    transition: transform 0.15s;
+  }
+  .note-card:active { transform: scale(0.97); }
+  .note-card-title { font-size: 13px; font-weight: 700; color: #fff; line-height: 1.3; }
+  .note-card-preview { font-size: 11px; color: rgba(255,255,255,0.6); line-height: 1.5; flex: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .note-card-date { font-size: 10px; color: rgba(255,255,255,0.4); }
+  .note-card-del {
+    position: absolute; top: 8px; left: 8px;
+    background: rgba(0,0,0,0.3); border: none; border-radius: 8px;
+    width: 24px; height: 24px; cursor: pointer; font-size: 12px;
+    display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.7);
+  }
+  /* Note editor */
+  .note-editor { padding: 16px 16px 100px; display: flex; flex-direction: column; gap: 12px; }
+  .note-title-input {
+    width: 100%; padding: 12px 14px; background: var(--bg-input);
+    border: 1px solid var(--bg-input-border); border-radius: 12px; color: var(--text-primary);
+    font-size: 16px; font-weight: 700; outline: none; direction: rtl; font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif;
+  }
+  .note-body-input {
+    width: 100%; padding: 12px 14px; background: var(--bg-input);
+    border: 1px solid var(--bg-input-border); border-radius: 12px; color: var(--text-primary);
+    font-size: 14px; outline: none; direction: rtl; font-family: 'Noto Kufi Arabic', 'Roboto', sans-serif;
+    min-height: 200px; resize: none; line-height: 1.7;
+  }
+  .note-colors { display: flex; gap: 8px; flex-wrap: wrap; }
+  .note-color-btn {
+    width: 32px; height: 32px; border-radius: 50%; border: 3px solid transparent; cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .note-color-btn.selected { border-color: #fff; transform: scale(1.2); }
+
+  /* Mobile responsive fix */
+  @media (max-width: 430px) {
+    body {
+      align-items: flex-start;
+      justify-content: flex-start;
+    }
+    .phone {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      border-radius: 0;
+      box-shadow: none;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .bottom-nav {
+      padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    }
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+
+
+  <div class="content">
+
+    <!-- HOME -->
+    <div id="screen-home" class="screen active">
+      <div class="home-header">
+        <div>
+          <div class="month-selector">
+            <button class="arrow-btn" onclick="changeMonth(-1)">&#8249;</button>
+            <span class="month-label" id="month-label"></span>
+            <button class="arrow-btn" onclick="changeMonth(1)">&#8250;</button>
+          </div>
+          <div class="header-sub">ملخص الميزانية</div>
+        </div>
+        <div class="avatar-circle">💰</div>
+      </div>
+      <div class="balance-card">
+        <div class="balance-label">ملخص الميزانية</div>
+        <div class="balance-amount" id="balance-amount">0 د.ع</div>
+        <div class="overspend-badge" id="overspend-badge" style="display:none">⚠ تجاوزت الميزانية</div>
+        <div class="balance-row" style="margin-top:16px;gap:0">
+          <div class="balance-stat" style="flex-direction:column;align-items:center;flex:1;gap:4px">
+            <div class="income-icon">↑</div>
+            <div style="text-align:center">
+              <div class="stat-label">الدخل</div>
+              <div class="stat-amt" style="color:#4ade80;font-size:16px" id="total-income">0 د.ع</div>
+            </div>
+          </div>
+          <div class="balance-divider"></div>
+          <div class="balance-stat" style="flex-direction:column;align-items:center;flex:1;gap:4px">
+            <div class="expense-icon">↓</div>
+            <div style="text-align:center">
+              <div class="stat-label">المصروف</div>
+              <div class="stat-amt" style="color:#f87171;font-size:16px" id="total-expense">0 د.ع</div>
+            </div>
+          </div>
+          <div class="balance-divider"></div>
+          <div class="balance-stat" style="flex-direction:column;align-items:center;flex:1;gap:4px">
+            <div style="width:36px;height:36px;border-radius:10px;background:rgba(251,191,36,0.15);color:#fbbf24;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">💰</div>
+            <div style="text-align:center">
+              <div class="stat-label">المتبقي</div>
+              <div class="stat-amt" style="font-size:16px" id="total-remaining">0 د.ع</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-header">
+          <span class="section-title">تقدم الفئات</span>
+          <button class="see-all-btn" onclick="goTo('budgets')">إدارة →</button>
+        </div>
+        <div id="home-categories"></div>
+      </div>
+      <div class="section">
+        <div class="section-header">
+          <span class="section-title">آخر المعاملات</span>
+          <button class="see-all-btn" onclick="goTo('transactions')">عرض الكل →</button>
+        </div>
+        <div id="home-recent-txns"></div>
+      </div>
+    </div>
+
+    <!-- TRANSACTIONS -->
+    <div id="screen-transactions" class="screen">
+      <div class="page-header">
+        <button class="back-btn" onclick="goBack()">←</button>
+        <span class="page-title">المعاملات</span>
+        <button class="add-header-btn" onclick="goTo('add')">+</button>
+      </div>
+      <div class="filter-scroll" id="filter-chips"></div>
+      <div class="txn-list" id="txn-list"></div>
+    </div>
+
+    <!-- ADD -->
+    <div id="screen-add" class="screen">
+      <div class="page-header">
+        <button class="back-btn" onclick="goBack()">←</button>
+        <span class="page-title">إضافة معاملة</span>
+        <div class="ph-spacer"></div>
+      </div>
+      <div class="add-form">
+        <div class="type-toggle">
+          <button class="type-btn expense-active" id="btn-expense" onclick="setType('expense')">↓ مصروف</button>
+          <button class="type-btn" id="btn-income" onclick="setType('income')">↑ دخل</button>
+        </div>
+        <label class="form-label">المبلغ (دينار عراقي)</label>
+        <input type="number" class="form-input" id="add-amount" placeholder="0">
+        <label class="form-label">الوصف</label>
+        <input type="text" class="form-input" id="add-desc" placeholder="وصف المعاملة...">
+        <label class="form-label">الفئة</label>
+        <div class="cat-grid" id="add-cat-grid"></div>
+        <label class="form-label">التاريخ</label>
+        <input type="date" class="form-input" id="add-date">
+        <button class="save-btn" onclick="addTransaction()">حفظ المعاملة</button>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div id="screen-stats" class="screen">
+      <div class="page-header">
+        <button class="back-btn" onclick="goBack()">←</button>
+        <span class="page-title">الإحصائيات</span>
+        <div class="ph-spacer"></div>
+      </div>
+      <div class="section-pad">
+        <div class="stats-grid">
+          <div class="stat-card" style="background:linear-gradient(135deg,#4ade80,#16a34a)">
+            <div class="stat-card-label">إجمالي الدخل</div>
+            <div class="stat-card-amount" id="stat-income">0 د.ع</div>
+          </div>
+          <div class="stat-card" style="background:linear-gradient(135deg,#f87171,#dc2626)">
+            <div class="stat-card-label">إجمالي المصروف</div>
+            <div class="stat-card-amount" id="stat-expense">0 د.ع</div>
+          </div>
+        </div>
+        <div class="stat-card-full" style="background:linear-gradient(135deg,#818cf8,#4f46e5)">
+          <div class="stat-card-label">معدل الادخار</div>
+          <div class="stat-card-amount" id="stat-savings">0%</div>
+        </div>
+        <div class="section-title" style="margin-bottom:12px">المصروفات حسب الفئة</div>
+        <div id="stats-bars"></div>
+      </div>
+    </div>
+
+    <!-- BUDGETS -->
+    <div id="screen-budgets" class="screen">
+      <div class="page-header">
+        <button class="back-btn" onclick="goBack()">←</button>
+        <span class="page-title">إدارة الميزانيات</span>
+        <button class="save-header-btn" onclick="saveBudgets()">حفظ</button>
+      </div>
+      <div class="section-pad">
+        <div class="budget-info">حدد الميزانية الشهرية لكل فئة بالدينار العراقي</div>
+        <div id="budget-cards"></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="screen-settings" class="screen">
+      <div class="settings-hero">
+        <div class="settings-avatar">👤</div>
+        <div class="settings-name">مدير الميزانية</div>
+        <div class="settings-sub">الدينار العراقي • IQD</div>
+      </div>
+      <div style="padding:0 0 100px">
+        <div class="settings-section">
+          <div class="settings-section-label">المظهر</div>
+          <div class="settings-group">
+            <div class="settings-row" onclick="toggleTheme()">
+              <div class="settings-row-icon" style="background:linear-gradient(135deg,#818cf8,#6366f1)">🎨</div>
+              <div class="settings-row-text">
+                <div class="settings-row-title">المظهر الداكن / الفاتح</div>
+                <div class="settings-row-desc" id="theme-desc">الوضع الداكن مفعّل</div>
+              </div>
+              <label class="toggle-wrap" onclick="event.stopPropagation()">
+                <input type="checkbox" id="theme-toggle" onchange="toggleTheme()">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-section-label">الأمان</div>
+          <div class="settings-group">
+            <div class="settings-row" onclick="openLockSetup()">
+              <div class="settings-row-icon" style="background:linear-gradient(135deg,#f87171,#dc2626)">🔒</div>
+              <div class="settings-row-text">
+                <div class="settings-row-title">قفل التطبيق</div>
+                <div class="settings-row-desc" id="lock-desc">غير مفعّل • اضغط لإعداد كلمة المرور</div>
+              </div>
+              <label class="toggle-wrap" onclick="event.stopPropagation();openLockSetup()">
+                <input type="checkbox" id="lock-toggle" onclick="event.preventDefault()">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-section-label">الإشعارات</div>
+          <div class="settings-group">
+            <div class="settings-row" onclick="toggleNotif('notif-daily')">
+              <div class="settings-row-icon" style="background:linear-gradient(135deg,#fbbf24,#f59e0b)">🔔</div>
+              <div class="settings-row-text">
+                <div class="settings-row-title">تذكير يومي</div>
+                <div class="settings-row-desc">تذكير بتسجيل مصروفات اليوم</div>
+              </div>
+              <label class="toggle-wrap" onclick="event.stopPropagation()">
+                <input type="checkbox" id="notif-daily" onchange="toggleNotif('notif-daily')">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="settings-row" onclick="toggleNotif('notif-budget')">
+              <div class="settings-row-icon" style="background:linear-gradient(135deg,#f87171,#dc2626)">⚠️</div>
+              <div class="settings-row-text">
+                <div class="settings-row-title">تحذير تجاوز الميزانية</div>
+                <div class="settings-row-desc">تنبيه عند الاقتراب من الحد</div>
+              </div>
+              <label class="toggle-wrap" onclick="event.stopPropagation()">
+                <input type="checkbox" id="notif-budget" onchange="toggleNotif('notif-budget')">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="settings-row" onclick="toggleNotif('notif-monthly')">
+              <div class="settings-row-icon" style="background:linear-gradient(135deg,#4ade80,#16a34a)">📅</div>
+              <div class="settings-row-text">
+                <div class="settings-row-title">تقرير شهري</div>
+                <div class="settings-row-desc">ملخص في نهاية كل شهر</div>
+              </div>
+              <label class="toggle-wrap" onclick="event.stopPropagation()">
+                <input type="checkbox" id="notif-monthly" onchange="toggleNotif('notif-monthly')">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-section-label">الفئات</div>
+          <div class="settings-group">
+            <div class="settings-row" onclick="openModal('add-cat-modal')">
+              <div class="settings-row-icon" style="background:linear-gradient(135deg,#a78bfa,#7c3aed)">➕</div>
+              <div class="settings-row-text">
+                <div class="settings-row-title">إضافة فئة جديدة</div>
+                <div class="settings-row-desc" id="cat-count-desc">20 فئة حالياً</div>
+              </div>
+              <span class="settings-chevron">›</span>
+            </div>
+            <div class="settings-row" onclick="goTo('budgets')">
+              <div class="settings-row-icon" style="background:linear-gradient(135deg,#38bdf8,#0284c7)">🎯</div>
+              <div class="settings-row-text">
+                <div class="settings-row-title">إدارة حدود الميزانية</div>
+                <div class="settings-row-desc">تعديل الحد الشهري لكل فئة</div>
+              </div>
+              <span class="settings-chevron">›</span>
+            </div>
+          </div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-section-label">البيانات</div>
+          <div class="settings-group">
+            <div class="settings-row" onclick="openModal('reset-modal')">
+              <div class="settings-row-icon" style="background:linear-gradient(135deg,#f87171,#dc2626)">🗑️</div>
+              <div class="settings-row-text">
+                <div class="settings-row-title">تصفير الميزانية</div>
+                <div class="settings-row-desc">حذف جميع المعاملات والبيانات</div>
+              </div>
+              <span class="settings-chevron" style="color:#f87171">›</span>
+            </div>
+          </div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-section-label">تثبيت التطبيق</div>
+          <div class="settings-group">
+            <div class="settings-row" onclick="openModal('install-modal')">
+              <div class="settings-row-icon" style="background:linear-gradient(135deg,#34d399,#059669)">📲</div>
+              <div class="settings-row-text">
+                <div class="settings-row-title">إضافة للشاشة الرئيسية</div>
+                <div class="settings-row-desc">استخدمه كتطبيق مستقل بدون متصفح</div>
+              </div>
+              <span class="settings-chevron">›</span>
+            </div>
+          </div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-section-label">عن التطبيق</div>
+          <div class="settings-group">
+            <div class="settings-row">
+              <div class="settings-row-icon" style="background:linear-gradient(135deg,#818cf8,#6366f1)">ℹ️</div>
+              <div class="settings-row-text">
+                <div class="settings-row-title">الإصدار</div>
+                <div class="settings-row-desc">1.0.0 • مدير الميزانية بالدينار العراقي</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CALCULATOR -->
+    <div id="screen-calc" class="screen">
+      <div class="page-header">
+        <div class="ph-spacer"></div>
+        <span class="page-title">الحاسبة</span>
+        <div class="ph-spacer"></div>
+      </div>
+      <div class="calc-display">
+        <div class="calc-expr" id="calc-expr"></div>
+        <div class="calc-result" id="calc-result">0</div>
+      </div>
+      <button class="calc-use-btn" id="calc-use-btn" onclick="useCalcResult()">➕ استخدام الناتج في معاملة جديدة</button>
+      <div class="calc-btns">
+        <button class="cb cb-clr" onclick="calcClear()">C</button>
+        <button class="cb cb-sign" onclick="calcSign()">+/-</button>
+        <button class="cb cb-pct" onclick="calcPercent()">%</button>
+        <button class="cb cb-op" onclick="calcOp('÷')">÷</button>
+        <button class="cb cb-num" onclick="calcNum('7')">7</button>
+        <button class="cb cb-num" onclick="calcNum('8')">8</button>
+        <button class="cb cb-num" onclick="calcNum('9')">9</button>
+        <button class="cb cb-op" onclick="calcOp('×')">×</button>
+        <button class="cb cb-num" onclick="calcNum('4')">4</button>
+        <button class="cb cb-num" onclick="calcNum('5')">5</button>
+        <button class="cb cb-num" onclick="calcNum('6')">6</button>
+        <button class="cb cb-op" onclick="calcOp('-')">−</button>
+        <button class="cb cb-num" onclick="calcNum('1')">1</button>
+        <button class="cb cb-num" onclick="calcNum('2')">2</button>
+        <button class="cb cb-num" onclick="calcNum('3')">3</button>
+        <button class="cb cb-op" onclick="calcOp('+')">+</button>
+        <button class="cb cb-num cb-zero" onclick="calcNum('0')">0</button>
+        <button class="cb cb-num" onclick="calcDot()">.</button>
+        <button class="cb cb-del" onclick="calcDel()">⌫</button>
+        <button class="cb cb-eq" onclick="calcEqual()">=</button>
+      </div>
+      <div class="calc-history">
+        <div class="calc-hist-title" id="calc-hist-title"></div>
+        <div id="calc-hist-list"></div>
+      </div>
+    </div>
+
+    <!-- TASKS -->
+    <div id="screen-tasks" class="screen">
+      <div class="page-header">
+        <button class="back-btn" onclick="goBack()">←</button>
+        <span class="page-title">مدير المهام</span>
+        <div class="ph-spacer"></div>
+      </div>
+      <div class="tasks-header-banner">
+        <div class="tasks-banner-left">
+          <div class="tasks-banner-title">المهام الإجمالية</div>
+          <div class="tasks-banner-counts" id="tasks-banner-counts">0 / 0</div>
+          <div class="tasks-banner-sub" id="tasks-banner-sub">لا توجد مهام</div>
+        </div>
+        <div class="tasks-banner-icon">✅</div>
+      </div>
+      <div class="add-task-form">
+        <div class="add-task-row">
+          <input class="add-task-input" id="new-task-input" placeholder="أضف مهمة جديدة..." onkeydown="if(event.key==='Enter')addTask()">
+          <button class="add-task-btn" onclick="addTask()">إضافة</button>
+        </div>
+        <div class="task-priority-row">
+          <span style="font-size:12px;color:var(--text-muted);margin-left:4px">الأولوية:</span>
+          <button class="priority-chip" id="pri-low"  onclick="setTaskPriority('low')">منخفضة</button>
+          <button class="priority-chip" id="pri-med"  onclick="setTaskPriority('med')">متوسطة</button>
+          <button class="priority-chip" id="pri-high" onclick="setTaskPriority('high')">عالية</button>
+        </div>
+      </div>
+      <div class="task-tabs">
+        <button class="task-tab active" id="tab-all"  onclick="setTaskTab('all')">الكل</button>
+        <button class="task-tab" id="tab-pending" onclick="setTaskTab('pending')">قيد التنفيذ</button>
+        <button class="task-tab" id="tab-done"    onclick="setTaskTab('done')">مكتملة</button>
+      </div>
+      <div class="tasks-list" id="tasks-list"></div>
+    </div>
+
+    <!-- NOTES -->
+    <div id="screen-notes" class="screen">
+      <div class="page-header">
+        <button class="back-btn" onclick="goBack()">←</button>
+        <span class="page-title">المفكرة</span>
+        <button class="add-header-btn" onclick="openNoteEditor(-1)">+</button>
+      </div>
+      <div class="notes-header-banner">
+        <div>
+          <div class="notes-banner-title">ملاحظاتي</div>
+          <div class="notes-banner-count" id="notes-banner-count">0 ملاحظة</div>
+          <div class="notes-banner-sub">اضغط + لإضافة ملاحظة</div>
+        </div>
+        <div class="notes-banner-icon">📝</div>
+      </div>
+      <div class="notes-grid" id="notes-grid"></div>
+    </div>
+
+    <!-- NOTE EDITOR -->
+    <div id="screen-note-editor" class="screen">
+      <div class="page-header">
+        <button class="back-btn" onclick="goBack()">←</button>
+        <span class="page-title" id="note-editor-title">ملاحظة جديدة</span>
+        <button class="save-header-btn" onclick="saveNote()">حفظ</button>
+      </div>
+      <div class="note-editor">
+        <input class="note-title-input" id="note-title-input" placeholder="عنوان الملاحظة...">
+        <textarea class="note-body-input" id="note-body-input" placeholder="اكتب ملاحظتك هنا..."></textarea>
+        <div>
+          <div style="font-size:13px;color:var(--text-secondary);margin-bottom:8px">لون الملاحظة</div>
+          <div class="note-colors" id="note-colors"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <button class="nav-item active" id="nav-home" onclick="goTo('home')">
+      <span style="font-size:20px">🏠</span><span class="nav-label">الرئيسية</span>
+    </button>
+    <button class="nav-item" id="nav-transactions" onclick="goTo('transactions')">
+      <span style="font-size:20px">📋</span><span class="nav-label">المعاملات</span>
+    </button>
+    <button class="nav-item" id="nav-add" onclick="goTo('add')">
+      <span style="font-size:24px">➕</span>
+    </button>
+    <button class="nav-item" id="nav-tasks" onclick="goTo('tasks')">
+      <span style="font-size:20px">✅</span><span class="nav-label">المهام</span>
+    </button>
+    <button class="nav-item" id="nav-notes" onclick="goTo('notes')">
+      <span style="font-size:20px">📝</span><span class="nav-label">المفكرة</span>
+    </button>
+    <button class="nav-item" id="nav-more" onclick="toggleMoreMenu()">
+      <span style="font-size:20px">⋯</span><span class="nav-label">المزيد</span>
+    </button>
+  </div>
+
+  <!-- MORE MENU OVERLAY -->
+  <div class="overlay" id="more-menu-overlay" onclick="closeMoreMenu()">
+    <div class="modal" onclick="event.stopPropagation()" style="width:280px">
+      <div class="modal-title" style="margin-bottom:16px">القائمة</div>
+      <button class="modal-action-btn btn-neutral" onclick="closeMoreMenu();goTo('stats')">📊 الإحصائيات</button>
+      <button class="modal-action-btn btn-neutral" onclick="closeMoreMenu();goTo('calc')">🧮 الحاسبة</button>
+      <button class="modal-action-btn btn-neutral" onclick="closeMoreMenu();goTo('budgets')">🎯 إدارة الميزانيات</button>
+      <button class="modal-action-btn btn-neutral" onclick="closeMoreMenu();goTo('settings')">⚙️ الإعدادات</button>
+      <button class="modal-action-btn btn-neutral" style="margin-bottom:0" onclick="closeMoreMenu()">إغلاق</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- MODALS -->
+  <div class="overlay" id="delete-overlay">
+    <div class="modal">
+      <div class="modal-title">حذف المعاملة</div>
+      <div class="modal-text">هل أنت متأكد من حذف هذه المعاملة؟</div>
+      <div class="modal-btns">
+        <button class="cancel-btn" onclick="closeModal('delete-overlay')">إلغاء</button>
+        <button class="confirm-delete-btn" onclick="confirmDelete()">حذف</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="reset-modal">
+    <div class="modal">
+      <div style="font-size:44px;margin-bottom:8px">🗑️</div>
+      <div class="modal-title">تصفير الميزانية</div>
+      <div class="modal-text">سيتم حذف جميع المعاملات والبيانات بشكل نهائي. هذا الإجراء لا يمكن التراجع عنه.</div>
+      <button class="modal-action-btn btn-danger" onclick="resetAll()">نعم، تصفير كل شيء</button>
+      <button class="modal-action-btn btn-neutral" onclick="closeModal('reset-modal')">إلغاء</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="install-modal">
+    <div class="modal" style="width:320px;text-align:right">
+      <div style="font-size:40px;text-align:center;margin-bottom:8px">📲</div>
+      <div class="modal-title" style="text-align:center;margin-bottom:16px">إضافة للشاشة الرئيسية</div>
+
+      <!-- Android -->
+      <div style="background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.3);border-radius:12px;padding:12px;margin-bottom:10px">
+        <div style="font-size:13px;font-weight:700;color:#34d399;margin-bottom:8px">🤖 Android — Chrome</div>
+        <div style="font-size:12px;color:var(--text-secondary);line-height:1.8">
+          1. افتح التطبيق في متصفح Chrome<br>
+          2. اضغط على قائمة ⋮ (النقاط الثلاث)<br>
+          3. اختر <b style="color:var(--text-primary)">"إضافة إلى الشاشة الرئيسية"</b><br>
+          4. اضغط إضافة ✓
+        </div>
+      </div>
+
+      <!-- iPhone -->
+      <div style="background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.3);border-radius:12px;padding:12px;margin-bottom:16px">
+        <div style="font-size:13px;font-weight:700;color:#818cf8;margin-bottom:8px">🍎 iPhone — Safari</div>
+        <div style="font-size:12px;color:var(--text-secondary);line-height:1.8">
+          1. افتح التطبيق في متصفح Safari<br>
+          2. اضغط على زر المشاركة <b style="color:var(--text-primary)">⬆️</b><br>
+          3. اختر <b style="color:var(--text-primary)">"إضافة إلى الشاشة الرئيسية"</b><br>
+          4. اضغط إضافة ✓
+        </div>
+      </div>
+
+      <div style="font-size:11px;color:var(--text-muted);text-align:center;margin-bottom:12px">⚡ بعد التثبيت يعمل التطبيق بدون إنترنت</div>
+      <button class="modal-action-btn btn-primary" style="margin-bottom:0" onclick="closeModal('install-modal')">فهمت</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="add-cat-modal">
+    <div class="modal">
+      <div style="font-size:40px;margin-bottom:8px">🗂️</div>
+      <div class="modal-title">إضافة فئة جديدة</div>
+      <div class="modal-text" style="margin-bottom:12px">أدخل اسم الفئة والأيقونة واللون</div>
+      <input class="modal-input" id="new-cat-name" placeholder="اسم الفئة مثلاً: مطعم">
+      <input class="modal-input" id="new-cat-icon" placeholder="الأيقونة مثلاً: 🍕" style="font-size:22px;text-align:center">
+      <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;justify-content:center">
+        <span style="font-size:13px;color:var(--text-secondary)">اللون:</span>
+        <input type="color" id="new-cat-color" value="#818cf8" style="width:44px;height:36px;border:none;border-radius:8px;cursor:pointer;background:none">
+      </div>
+      <button class="modal-action-btn btn-primary" onclick="addNewCategory()">إضافة الفئة</button>
+      <button class="modal-action-btn btn-neutral" onclick="closeModal('add-cat-modal')">إلغاء</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="lock-setup-modal">
+    <div class="modal" id="lock-modal-content">
+      <div style="font-size:40px;margin-bottom:8px">🔐</div>
+      <div class="modal-title" id="lock-modal-title">إعداد كلمة المرور</div>
+      <div class="modal-text" id="lock-modal-text">أدخل كلمة مرور لقفل التطبيق</div>
+      <input class="modal-input" type="password" id="lock-new-pass" placeholder="كلمة المرور الجديدة" style="margin-bottom:8px">
+      <input class="modal-input" type="password" id="lock-confirm-pass" placeholder="تأكيد كلمة المرور">
+      <div style="font-size:12px;color:#f87171;min-height:16px;margin-bottom:8px" id="lock-modal-err"></div>
+      <button class="modal-action-btn btn-primary" onclick="savePassword()">حفظ وتفعيل القفل</button>
+      <button class="modal-action-btn btn-danger" id="remove-lock-btn" onclick="removePassword()" style="display:none">إزالة القفل</button>
+      <button class="modal-action-btn btn-neutral" onclick="closeModal('lock-setup-modal')">إلغاء</button>
+    </div>
+  </div>
+
+  <div class="lock-screen" id="lock-screen">
+    <div class="lock-icon">🔒</div>
+    <div class="lock-title">التطبيق مقفل</div>
+    <div class="lock-subtitle">أدخل كلمة المرور للمتابعة</div>
+    <input class="lock-input" type="password" id="lock-pass-input" placeholder="••••••" onkeydown="if(event.key==='Enter')unlockApp()">
+    <button class="lock-btn" onclick="unlockApp()">فتح القفل</button>
+    <div class="lock-error" id="lock-error"></div>
+  </div>
+</div>
+
+<script>
+var CATEGORIES = [
+  {id:"food",          name:"طعام وشراب",    icon:"🍽️", color:"#FF6B6B"},
+  {id:"transport",     name:"مواصلات",       icon:"🚗",  color:"#4ECDC4"},
+  {id:"health",        name:"صحة وطب",       icon:"💊",  color:"#45B7D1"},
+  {id:"education",     name:"تعليم",         icon:"📚",  color:"#96CEB4"},
+  {id:"bills",         name:"فواتير",        icon:"💡",  color:"#FFEAA7"},
+  {id:"shopping",      name:"تسوق",          icon:"🛍️", color:"#DDA0DD"},
+  {id:"entertainment", name:"ترفيه",         icon:"🎬",  color:"#F0A500"},
+  {id:"rent",          name:"إيجار",         icon:"🏠",  color:"#60A5FA"},
+  {id:"salary",        name:"راتب",          icon:"💼",  color:"#34D399"},
+  {id:"internet",      name:"إنترنت وهاتف",  icon:"📱",  color:"#A78BFA"},
+  {id:"clothing",      name:"ملابس",         icon:"👗",  color:"#F472B6"},
+  {id:"sports",        name:"رياضة ولياقة",  icon:"🏋️", color:"#FB923C"},
+  {id:"travel",        name:"سفر وسياحة",    icon:"✈️",  color:"#38BDF8"},
+  {id:"gifts",         name:"هدايا ومناسبات",icon:"🎁",  color:"#E879F9"},
+  {id:"savings",       name:"ادخار واستثمار",icon:"🏦",  color:"#4ADE80"},
+  {id:"cafe",          name:"مقاهي وعصائر",  icon:"☕",  color:"#FBBF24"},
+  {id:"maintenance",   name:"صيانة ومنزل",   icon:"🔧",  color:"#94A3B8"},
+  {id:"kids",          name:"أطفال ومستلزمات",icon:"🧸", color:"#F9A8D4"},
+  {id:"charity",       name:"صدقة وزكاة",    icon:"🤲",  color:"#86EFAC"},
+  {id:"loan",          name:"قرض",           icon:"🤝",  color:"#F97316"},
+  {id:"personal_care", name:"عناية شخصية",   icon:"🪥",  color:"#C084FC"},
+  {id:"installments",  name:"أقساط",         icon:"📆",  color:"#FB7185"},
+  {id:"other",         name:"أخرى",          icon:"📦",  color:"#B2BEC3"}
+];
+var MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+
+var transactions=[
+  {id:1, type:"income",  amount:500000, desc:"راتب شهري",     category:"other",       date:"2026-03-01"},
+  {id:2, type:"expense", amount:75000,  desc:"بقالة أسبوعية", category:"food",        date:"2026-03-03"},
+  {id:3, type:"expense", amount:30000,  desc:"وقود السيارة",  category:"transport",   date:"2026-03-05"},
+  {id:4, type:"expense", amount:50000,  desc:"فاتورة كهرباء", category:"bills",       date:"2026-03-07"},
+  {id:5, type:"expense", amount:20000,  desc:"أدوية",         category:"health",      date:"2026-03-08"},
+  {id:6, type:"income",  amount:150000, desc:"عمل إضافي",     category:"salary",      date:"2026-03-10"},
+  {id:7, type:"expense", amount:45000,  desc:"مطعم عائلي",    category:"food",        date:"2026-03-11"},
+  {id:8, type:"expense", amount:60000,  desc:"ملابس شتوية",   category:"clothing",    date:"2026-03-12"},
+  {id:9, type:"expense", amount:250000, desc:"إيجار الشقة",   category:"rent",        date:"2026-03-01"},
+  {id:10,type:"expense", amount:25000,  desc:"اشتراك إنترنت", category:"internet",    date:"2026-03-02"},
+  {id:11,type:"expense", amount:15000,  desc:"قهوة صباحية",   category:"cafe",        date:"2026-03-04"},
+  {id:12,type:"expense", amount:30000,  desc:"هدية عيد ميلاد",category:"gifts",       date:"2026-03-06"},
+  {id:13,type:"expense", amount:20000,  desc:"اشتراك نادي",   category:"sports",      date:"2026-03-08"},
+  {id:14,type:"expense", amount:50000,  desc:"صيانة سيارة",   category:"maintenance", date:"2026-03-09"},
+  {id:15,type:"expense", amount:10000,  desc:"صدقة",          category:"charity",     date:"2026-03-10"},
+  {id:16,type:"expense", amount:35000,  desc:"مستلزمات أطفال",category:"kids",        date:"2026-03-11"},
+  {id:17,type:"expense", amount:100000, desc:"ادخار شهري",    category:"savings",     date:"2026-03-12"}
+];
+/* ══════════════════════════════════════════
+   localStorage helpers
+══════════════════════════════════════════ */
+var LS_KEY = 'budgetAppData_v1';
+
+function saveAll(){
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({
+      transactions: transactions,
+      budgets: budgets,
+      tasks: tasks,
+      notes: notes,
+      isLightMode: isLightMode,
+      appPassword: appPassword,
+      notifSettings: notifSettings,
+      CATEGORIES: CATEGORIES
+    }));
+  } catch(e){}
+}
+
+function loadAll(){
+  try {
+    var raw = localStorage.getItem(LS_KEY);
+    if(!raw) return false;
+    var d = JSON.parse(raw);
+    if(d.transactions)  transactions   = d.transactions;
+    if(d.budgets)       budgets        = d.budgets;
+    if(d.tasks)         tasks          = d.tasks;
+    if(d.notes)         notes          = d.notes;
+    if(d.isLightMode !== undefined) isLightMode = d.isLightMode;
+    if(d.appPassword)   appPassword    = d.appPassword;
+    if(d.notifSettings) notifSettings  = d.notifSettings;
+    // دمج الفئات: ابدأ من الفئات الافتراضية ثم أضف الفئات المخصصة المحفوظة فقط
+    if(d.CATEGORIES && d.CATEGORIES.length){
+      var defaultIds = CATEGORIES.map(function(c){return c.id;});
+      var customCats = d.CATEGORIES.filter(function(c){
+        return defaultIds.indexOf(c.id) === -1;
+      });
+      CATEGORIES = CATEGORIES.concat(customCats);
+    }
+    return true;
+  } catch(e){ return false; }
+}
+
+/* ── DEFAULT budgets init ── */
+var budgets = {};
+for(var _i=0;_i<CATEGORIES.length;_i++){budgets[CATEGORIES[_i].id]=0;}
+
+var now = new Date();
+var selectedMonth = now.getMonth(), selectedYear = now.getFullYear();
+var currentScreen = "home", prevScreen = null;
+var addType = "expense", addCategory = "food", filterCat = "all";
+var deleteTarget = null, toastTimer = null;
+var isLightMode = false, appPassword = '', notifSettings = {daily:false,budget:false,monthly:false};
+
+/* ── TASKS DATA ── */
+var tasks = [
+  {id:1, title:"مراجعة ميزانية الشهر", priority:"high", done:false, date:"2026-03-12"},
+  {id:2, title:"دفع فاتورة الكهرباء",  priority:"med",  done:false, date:"2026-03-15"},
+  {id:3, title:"تسجيل مصاريف الأسبوع", priority:"low",  done:true,  date:"2026-03-10"}
+];
+var taskPriority = "low";
+var taskTab = "all";
+
+/* ── NOTES DATA ── */
+var NOTE_COLORS = ["#312e81","#1e3a5f","#2d1b69","#1a3a2e","#3a1a1a","#1a2a3a","#2a2a1a","#3a2a1a"];
+var notes = [
+  {id:1, title:"أفكار للتوفير", body:"تقليل مصاريف الكافيه\nشراء بالجملة من السوق\nإلغاء الاشتراكات غير الضرورية", color:"#312e81", date:"2026-03-10"},
+  {id:2, title:"قائمة المشتريات", body:"أرز\nزيت\nخضروات\nفاكهة موسمية", color:"#1a3a2e", date:"2026-03-11"}
+];
+var editingNoteId = -1;
+var selectedNoteColor = NOTE_COLORS[0];
+
+/* ── Load saved data immediately ── */
+loadAll();
+
+function fmtIQD(n){ return new Intl.NumberFormat("ar-IQ").format(n) + " د.ع"; }
+function monthTxns(){
+  return transactions.filter(function(t){
+    var d=new Date(t.date);
+    return d.getMonth()===selectedMonth && d.getFullYear()===selectedYear;
+  });
+}
+function getCat(id){
+  for(var i=0;i<CATEGORIES.length;i++){if(CATEGORIES[i].id===id)return CATEGORIES[i];}
+  return CATEGORIES[CATEGORIES.length-1];
+}
+
+function goTo(screen){
+  prevScreen=currentScreen; currentScreen=screen;
+  var screens=document.querySelectorAll('.screen');
+  for(var i=0;i<screens.length;i++){screens[i].classList.remove('active');}
+  document.getElementById('screen-'+screen).classList.add('active');
+  var navItems=document.querySelectorAll('.nav-item');
+  for(var i=0;i<navItems.length;i++){navItems[i].classList.remove('active');}
+  var ni=document.getElementById('nav-'+screen);
+  if(ni){ni.classList.add('active');}
+  renderScreen(screen);
+}
+function goBack(){ goTo(prevScreen||"home"); }
+
+function renderScreen(s){
+  if(s==="home")renderHome();
+  if(s==="transactions")renderTransactions();
+  if(s==="add")renderAdd();
+  if(s==="stats")renderStats();
+  if(s==="budgets")renderBudgets();
+  if(s==="settings")renderSettings();
+  if(s==="calc")renderCalc();
+  if(s==="tasks")renderTasks();
+  if(s==="notes")renderNotes();
+  if(s==="note-editor")renderNoteEditor();
+}
+
+
+
+function changeMonth(dir){
+  selectedMonth=(selectedMonth+dir+12)%12;
+  renderHome();
+}
+
+function renderHome(){
+  document.getElementById('month-label').textContent=MONTHS[selectedMonth]+' '+selectedYear;
+  var txns=monthTxns();
+  var income=0,expense=0;
+  for(var i=0;i<txns.length;i++){
+    if(txns[i].type==="income")income+=txns[i].amount;
+    else expense+=txns[i].amount;
+  }
+  var balance=income-expense;
+  var ba=document.getElementById('balance-amount');
+  ba.textContent=fmtIQD(Math.abs(balance));
+  ba.style.color=balance>=0?"#4ade80":"#f87171";
+  document.getElementById('overspend-badge').style.display=balance<0?'block':'none';
+  document.getElementById('total-income').textContent=fmtIQD(income);
+  document.getElementById('total-expense').textContent=fmtIQD(expense);
+  var remEl=document.getElementById('total-remaining');
+  remEl.textContent=fmtIQD(Math.abs(balance));
+  remEl.style.color=balance>=0?'#fbbf24':'#f87171';
+
+  var catData=[];
+  for(var i=0;i<CATEGORIES.length;i++){
+    var cat=CATEGORIES[i];
+    var spent=0;
+    for(var j=0;j<txns.length;j++){if(txns[j].type==="expense"&&txns[j].category===cat.id)spent+=txns[j].amount;}
+    var budget=budgets[cat.id]||0;
+    var pct=budget>0?Math.min((spent/budget)*100,100):0;
+    if(spent>0||budget>0)catData.push({id:cat.id,name:cat.name,icon:cat.icon,color:cat.color,spent:spent,budget:budget,pct:pct});
+  }
+  var catHTML='';
+  for(var i=0;i<Math.min(catData.length,4);i++){
+    var c=catData[i];
+    var prog=c.budget>0?'<div class="progress-bar"><div class="progress-fill" style="width:'+c.pct+'%;background:'+(c.pct>=90?'#f87171':c.pct>=70?'#fbbf24':c.color)+'"></div></div>':'';
+    catHTML+='<div class="cat-row"><div class="cat-left"><div class="cat-icon">'+c.icon+'</div><div><div class="cat-name">'+c.name+'</div><div class="cat-spent">'+fmtIQD(c.spent)+(c.budget>0?' / '+fmtIQD(c.budget):'')+' </div></div></div>'+prog+'</div>';
+  }
+  document.getElementById('home-categories').innerHTML=catHTML||'<div class="empty-msg">لا توجد بيانات فئات</div>';
+
+  var recentHTML='';
+  var recent=txns.slice(0,4);
+  for(var i=0;i<recent.length;i++){recentHTML+=txnHTML(recent[i],false);}
+  document.getElementById('home-recent-txns').innerHTML=recentHTML||'<div class="empty-msg">لا توجد معاملات هذا الشهر</div>';
+}
+
+function txnHTML(t,showDelete){
+  var cat=getCat(t.category);
+  var delBtn=showDelete?'<button class="delete-btn" onclick="askDelete('+t.id+')">🗑</button>':'';
+  return '<div class="txn-card"><div class="txn-icon" style="background:'+cat.color+'30;color:'+cat.color+'">'+cat.icon+'</div><div class="txn-info"><div class="txn-desc">'+t.desc+'</div><div class="txn-date-label">'+cat.name+' • '+t.date+'</div></div><div class="txn-right"><div class="txn-amount" style="color:'+(t.type==='income'?'#4ade80':'#f87171')+'">'+(t.type==='income'?'+':'-')+fmtIQD(t.amount)+'</div>'+delBtn+'</div></div>';
+}
+
+function renderTransactions(){
+  var chips=[{id:'all',name:'الكل',icon:'📋'},{id:'income',name:'الدخل',icon:'💚'}];
+  for(var i=0;i<CATEGORIES.length;i++){chips.push(CATEGORIES[i]);}
+  var filterHTML='';
+  for(var i=0;i<chips.length;i++){
+    var c=chips[i];
+    filterHTML+='<button class="filter-chip '+(filterCat===c.id?'active':'')+'" data-fid="'+c.id+'">'+c.icon+' '+c.name+'</button>';
+  }
+  document.getElementById('filter-chips').innerHTML=filterHTML;
+  var fbtns=document.getElementById('filter-chips').querySelectorAll('.filter-chip');
+  for(var i=0;i<fbtns.length;i++){
+    fbtns[i].onclick=(function(id){return function(){setFilter(id);};})(fbtns[i].getAttribute('data-fid'));
+  }
+  var txns=monthTxns();
+  var filtered=[];
+  for(var i=0;i<txns.length;i++){
+    var t=txns[i];
+    if(filterCat==='all'||t.category===filterCat||(filterCat==='income'&&t.type==='income'))filtered.push(t);
+  }
+  var txnHTML2='';
+  for(var i=0;i<filtered.length;i++){txnHTML2+=txnHTML(filtered[i],true);}
+  document.getElementById('txn-list').innerHTML=txnHTML2||'<div class="empty-msg" style="padding:20px">لا توجد معاملات</div>';
+}
+
+function setFilter(cat){ filterCat=cat; renderTransactions(); }
+
+function renderAdd(){
+  document.getElementById('add-date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('btn-expense').className='type-btn'+(addType==='expense'?' expense-active':'');
+  document.getElementById('btn-income').className='type-btn'+(addType==='income'?' income-active':'');
+  var catGridHTML='';
+  for(var i=0;i<CATEGORIES.length;i++){
+    var cat=CATEGORIES[i];
+    var sel=addCategory===cat.id;
+    var st=sel?'background:'+cat.color+';border-color:'+cat.color+';color:#fff':'';
+    catGridHTML+='<button class="cat-chip '+(sel?'selected':'')+'" style="'+st+'" data-cid="'+cat.id+'" data-col="'+cat.color+'"><span style="font-size:20px">'+cat.icon+'</span><span class="cat-chip-name">'+cat.name+'</span></button>';
+  }
+  document.getElementById('add-cat-grid').innerHTML=catGridHTML;
+  var catBtns=document.getElementById('add-cat-grid').querySelectorAll('.cat-chip');
+  for(var i=0;i<catBtns.length;i++){
+    catBtns[i].onclick=(function(id,col){return function(){selectCat(id,col);};})(catBtns[i].getAttribute('data-cid'),catBtns[i].getAttribute('data-col'));
+  }
+}
+
+function setType(t){
+  addType=t;
+  document.getElementById('btn-expense').className='type-btn'+(t==='expense'?' expense-active':'');
+  document.getElementById('btn-income').className='type-btn'+(t==='income'?' income-active':'');
+}
+
+function selectCat(id,color){
+  addCategory=id;
+  renderAdd();
+}
+
+function addTransaction(){
+  var amount=document.getElementById('add-amount').value;
+  var desc=document.getElementById('add-desc').value;
+  var date=document.getElementById('add-date').value;
+  if(!amount||!desc){showToast('يرجى ملء جميع الحقول','error');return;}
+  transactions.unshift({id:Date.now(),type:addType,amount:parseInt(amount),desc:desc,category:addCategory,date:date});
+  document.getElementById('add-amount').value='';
+  document.getElementById('add-desc').value='';
+  saveAll();
+  checkBudgetWarning();
+  showToast('تمت الإضافة بنجاح ✓');
+  goTo('home');
+}
+
+function renderStats(){
+  var txns=monthTxns();
+  var income=0,expense=0;
+  for(var i=0;i<txns.length;i++){
+    if(txns[i].type==="income")income+=txns[i].amount;
+    else expense+=txns[i].amount;
+  }
+  var balance=income-expense;
+  document.getElementById('stat-income').textContent=fmtIQD(income);
+  document.getElementById('stat-expense').textContent=fmtIQD(expense);
+  document.getElementById('stat-savings').textContent=(income>0?((balance/income)*100).toFixed(1):0)+'%';
+
+  var catTotals=[];
+  for(var i=0;i<CATEGORIES.length;i++){
+    var cat=CATEGORIES[i];
+    var total=0;
+    for(var j=0;j<txns.length;j++){if(txns[j].type==="expense"&&txns[j].category===cat.id)total+=txns[j].amount;}
+    if(total>0)catTotals.push({icon:cat.icon,name:cat.name,color:cat.color,total:total});
+  }
+  catTotals.sort(function(a,b){return b.total-a.total;});
+  var maxT=catTotals.length>0?catTotals[0].total:1;
+  var barsHTML='';
+  for(var i=0;i<catTotals.length;i++){
+    var c=catTotals[i];
+    barsHTML+='<div class="stats-row"><div class="stats-left"><span style="font-size:22px">'+c.icon+'</span>'+c.name+'</div><div class="stats-bar-wrap"><div class="stats-bar" style="width:'+((c.total/maxT)*100)+'%;background:'+c.color+'"></div></div><div class="stats-amt">'+fmtIQD(c.total)+'</div></div>';
+  }
+  document.getElementById('stats-bars').innerHTML=barsHTML||'<div class="empty-msg">لا توجد مصروفات</div>';
+}
+
+function renderBudgets(){
+  var txns=monthTxns();
+  var html='';
+  for(var i=0;i<CATEGORIES.length;i++){
+    var cat=CATEGORIES[i];
+    var spent=0;
+    for(var j=0;j<txns.length;j++){if(txns[j].type==="expense"&&txns[j].category===cat.id)spent+=txns[j].amount;}
+    var limit=budgets[cat.id]||0;
+    var pct=limit>0?Math.min((spent/limit)*100,100):0;
+    var barCol=pct>=90?'#f87171':pct>=70?'#fbbf24':cat.color;
+    var progBar=limit>0?'<div class="budget-progress"><div style="height:100%;width:'+pct+'%;background:'+barCol+';border-radius:4px;transition:width 0.3s"></div></div>':'';
+    html+='<div class="budget-card"><div class="budget-card-top"><div class="budget-cat-left"><span style="font-size:26px">'+cat.icon+'</span><div><div class="cat-name">'+cat.name+'</div><div class="cat-spent">مُنفق: '+fmtIQD(spent)+'</div></div></div><input type="number" class="budget-input" id="budget-'+cat.id+'" value="'+(limit||'')+'" placeholder="الحد"></div>'+progBar+'</div>';
+  }
+  document.getElementById('budget-cards').innerHTML=html;
+}
+
+function saveBudgets(){
+  for(var i=0;i<CATEGORIES.length;i++){
+    var el=document.getElementById('budget-'+CATEGORIES[i].id);
+    budgets[CATEGORIES[i].id]=parseInt(el.value)||0;
+  }
+  saveAll();
+  showToast('تم حفظ الميزانيات ✓');
+  goBack();
+}
+
+function openModal(id){
+  document.getElementById(id).classList.add('show');
+}
+function closeModal(id){document.getElementById(id).classList.remove('show');}
+
+function toggleMoreMenu(){ openModal('more-menu-overlay'); }
+function closeMoreMenu(){ closeModal('more-menu-overlay'); }
+
+function askDelete(id){deleteTarget=id;openModal('delete-overlay');}
+function closeDeleteModal(){deleteTarget=null;closeModal('delete-overlay');}
+function confirmDelete(){
+  var newTxns=[];
+  for(var i=0;i<transactions.length;i++){if(transactions[i].id!==deleteTarget)newTxns.push(transactions[i]);}
+  transactions=newTxns;
+  closeDeleteModal(); saveAll(); showToast('تم الحذف'); renderTransactions();
+}
+
+function renderSettings(){
+  document.getElementById('theme-toggle').checked=isLightMode;
+  document.getElementById('theme-desc').textContent=isLightMode?'الوضع الفاتح مفعّل':'الوضع الداكن مفعّل';
+  document.getElementById('lock-toggle').checked=!!appPassword;
+  document.getElementById('lock-desc').textContent=appPassword?'مفعّل • اضغط لتغيير أو إزالة كلمة المرور':'غير مفعّل • اضغط لإعداد كلمة المرور';
+  document.getElementById('notif-daily').checked=notifSettings.daily||false;
+  document.getElementById('notif-budget').checked=notifSettings.budget||false;
+  document.getElementById('notif-monthly').checked=notifSettings.monthly||false;
+  document.getElementById('cat-count-desc').textContent=CATEGORIES.length+' فئة حالياً';
+}
+
+function toggleTheme(){
+  isLightMode=!isLightMode;
+  document.body.classList.toggle('light',isLightMode);
+  saveAll();
+  renderSettings();
+}
+
+
+/* ══════════════════════════════════════════
+   NOTIFICATION SYSTEM — داخلي كامل بدون إذن
+   إشعارات داخل التطبيق + صوت Web Audio API
+══════════════════════════════════════════ */
+
+var notifTimers = {};
+var audioCtx = null;
+var inAppNotifs = []; // قائمة الإشعارات المحفوظة
+
+/* -- Web Audio sound -- */
+function playNotifSound(type){
+  try {
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    if(type === 'daily'){
+      var o=audioCtx.createOscillator(), g=audioCtx.createGain();
+      o.connect(g); g.connect(audioCtx.destination);
+      o.frequency.setValueAtTime(520, audioCtx.currentTime);
+      o.frequency.setValueAtTime(660, audioCtx.currentTime+0.12);
+      g.gain.setValueAtTime(0.4, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.5);
+      o.start(); o.stop(audioCtx.currentTime+0.5);
+    } else if(type === 'budget'){
+      var o=audioCtx.createOscillator(), g=audioCtx.createGain();
+      o.type='sawtooth'; o.connect(g); g.connect(audioCtx.destination);
+      o.frequency.setValueAtTime(320, audioCtx.currentTime);
+      o.frequency.setValueAtTime(260, audioCtx.currentTime+0.15);
+      g.gain.setValueAtTime(0.45, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.6);
+      o.start(); o.stop(audioCtx.currentTime+0.6);
+    } else if(type === 'monthly'){
+      [0,0.18,0.36].forEach(function(t,i){
+        var o2=audioCtx.createOscillator(), g2=audioCtx.createGain();
+        o2.connect(g2); g2.connect(audioCtx.destination);
+        o2.frequency.value=[440,550,660][i];
+        g2.gain.setValueAtTime(0.35, audioCtx.currentTime+t);
+        g2.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+t+0.3);
+        o2.start(audioCtx.currentTime+t); o2.stop(audioCtx.currentTime+t+0.3);
+      });
+    }
+  } catch(e){}
+}
+
+/* -- Show in-app notification banner -- */
+function showInAppNotif(title, body, type){
+  playNotifSound(type||'daily');
+
+  // Add to history
+  inAppNotifs.unshift({id:Date.now(), title:title, body:body, type:type, time:new Date().toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'})});
+  if(inAppNotifs.length > 20) inAppNotifs.pop();
+
+  // Create floating banner
+  var old = document.getElementById('notif-banner');
+  if(old) old.remove();
+
+  var icons = {daily:'📋', budget:'⚠️', monthly:'📅'};
+  var colors = {daily:'#6366f1', budget:'#f87171', monthly:'#4ade80'};
+  var banner = document.createElement('div');
+  banner.id = 'notif-banner';
+  banner.style.cssText = [
+    'position:absolute','top:12px','left:12px','right:12px',
+    'background:'+( (colors[type]||'#6366f1') )+'22',
+    'border:1px solid '+( (colors[type]||'#6366f1') )+'66',
+    'backdrop-filter:blur(16px)',
+    '-webkit-backdrop-filter:blur(16px)',
+    'border-radius:16px','padding:12px 14px',
+    'z-index:999','display:flex','align-items:center','gap:10px',
+    'animation:notifSlideIn 0.35s cubic-bezier(.2,.8,.3,1)',
+    'cursor:pointer'
+  ].join(';');
+  banner.innerHTML =
+    '<div style="width:36px;height:36px;border-radius:10px;background:'+(colors[type]||'#6366f1')+
+    ';display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">'+
+    (icons[type]||'🔔')+'</div>'+
+    '<div style="flex:1;min-width:0">'+
+    '<div style="font-size:13px;font-weight:700;color:#fff;margin-bottom:2px">'+title+'</div>'+
+    '<div style="font-size:11px;color:rgba(255,255,255,0.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+body+'</div>'+
+    '</div>'+
+    '<div style="font-size:10px;color:rgba(255,255,255,0.5);flex-shrink:0">الآن</div>';
+  banner.onclick = function(){ banner.remove(); };
+
+  // Add animation keyframes if not exist
+  if(!document.getElementById('notif-style')){
+    var st=document.createElement('style');
+    st.id='notif-style';
+    st.textContent='@keyframes notifSlideIn{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}';
+    document.head.appendChild(st);
+  }
+
+  document.querySelector('.phone').appendChild(banner);
+  setTimeout(function(){ if(banner.parentNode) banner.remove(); }, 5000);
+}
+
+/* -- Schedule daily reminder at 20:00 -- */
+function scheduleDailyReminder(){
+  clearTimeout(notifTimers['daily']);
+  var now2=new Date(), target=new Date();
+  target.setHours(20,0,0,0);
+  if(target<=now2) target.setDate(target.getDate()+1);
+  notifTimers['daily']=setTimeout(function(){
+    if(notifSettings.daily){
+      showInAppNotif('تذكير يومي 📋','لا تنسَ تسجيل مصاريف اليوم','daily');
+      scheduleDailyReminder();
+    }
+  }, target-now2);
+}
+
+/* -- Schedule monthly report -- */
+function scheduleMonthlyReport(){
+  clearTimeout(notifTimers['monthly']);
+  var now2=new Date();
+  var lastDay=new Date(now2.getFullYear(),now2.getMonth()+1,0);
+  lastDay.setHours(18,0,0,0);
+  if(lastDay<=now2){ lastDay=new Date(now2.getFullYear(),now2.getMonth()+2,0); lastDay.setHours(18,0,0,0); }
+  notifTimers['monthly']=setTimeout(function(){
+    if(notifSettings.monthly){
+      var txns=monthTxns(), income=0, expense=0;
+      for(var i=0;i<txns.length;i++){ if(txns[i].type==='income')income+=txns[i].amount; else expense+=txns[i].amount; }
+      showInAppNotif('تقرير شهري 📅','الدخل: '+fmtIQD(income)+' | المصروف: '+fmtIQD(expense),'monthly');
+      scheduleMonthlyReport();
+    }
+  }, lastDay-now2);
+}
+
+/* -- Check budget warnings after adding transaction -- */
+function checkBudgetWarning(){
+  if(!notifSettings.budget) return;
+  var txns=monthTxns();
+  for(var i=0;i<CATEGORIES.length;i++){
+    var cat=CATEGORIES[i];
+    var limit=budgets[cat.id]||0;
+    if(limit<=0) continue;
+    var spent=0;
+    for(var j=0;j<txns.length;j++){ if(txns[j].type==='expense'&&txns[j].category===cat.id) spent+=txns[j].amount; }
+    var pct=(spent/limit)*100;
+    if(pct>=90){
+      showInAppNotif('⚠️ تحذير: '+cat.name,
+        Math.round(pct)+'% من الميزانية ('+fmtIQD(spent)+' / '+fmtIQD(limit)+')',
+        'budget');
+    }
+  }
+}
+
+/* -- Toggle notification (no browser permission needed) -- */
+function toggleNotif(id){
+  var key=id.replace('notif-','');
+  notifSettings[key]=!notifSettings[key];
+  document.getElementById(id).checked=notifSettings[key];
+  saveAll();
+  if(notifSettings[key]){
+    if(key==='daily')   scheduleDailyReminder();
+    if(key==='monthly') scheduleMonthlyReport();
+    // Show immediate confirmation
+    var msgs={
+      daily:'سيتم تذكيرك كل يوم الساعة 8 مساءً',
+      budget:'ستتلقى تنبيهاً عند بلوغ 90% من أي ميزانية',
+      monthly:'ستصلك تقارير في نهاية كل شهر'
+    };
+    showInAppNotif('تم تفعيل الإشعارات ✓', msgs[key]||'', key);
+  } else {
+    clearTimeout(notifTimers[key]);
+    showToast('تم إيقاف الإشعار');
+  }
+}
+
+function savePassword(){
+  var p1=document.getElementById('lock-new-pass').value;
+  var p2=document.getElementById('lock-confirm-pass').value;
+  var err=document.getElementById('lock-modal-err');
+  if(!p1){ err.textContent='أدخل كلمة المرور'; return; }
+  if(p1.length < 4){ err.textContent='يجب أن تكون 4 أحرف على الأقل'; return; }
+  if(p1 !== p2){ err.textContent='كلمتا المرور غير متطابقتين'; return; }
+  appPassword = p1;
+  document.getElementById('lock-toggle').checked = true;
+  document.getElementById('lock-desc').textContent = 'مفعّل • اضغط لتغيير أو إزالة كلمة المرور';
+  document.getElementById('remove-lock-btn').style.display = 'block';
+  document.getElementById('lock-new-pass').value='';
+  document.getElementById('lock-confirm-pass').value='';
+  err.textContent='';
+  saveAll();
+  closeModal('lock-setup-modal');
+  showToast('تم تفعيل القفل 🔒');
+}
+
+function removePassword(){
+  appPassword = '';
+  document.getElementById('lock-toggle').checked = false;
+  document.getElementById('lock-desc').textContent = 'غير مفعّل • اضغط لإعداد كلمة المرور';
+  document.getElementById('remove-lock-btn').style.display = 'none';
+  document.getElementById('lock-new-pass').value='';
+  document.getElementById('lock-confirm-pass').value='';
+  saveAll();
+  closeModal('lock-setup-modal');
+  showToast('تم إزالة القفل 🔓');
+}
+
+var lockAttempts = 0;
+var lockBlocked = false;
+
+function unlockApp(){
+  if(lockBlocked){
+    document.getElementById('lock-error').textContent='انتظر قبل المحاولة مجدداً';
+    return;
+  }
+  var val = document.getElementById('lock-pass-input').value;
+  if(val === appPassword){
+    lockAttempts = 0;
+    document.getElementById('lock-screen').classList.remove('show');
+    document.getElementById('lock-pass-input').value = '';
+    document.getElementById('lock-error').textContent='';
+  } else {
+    lockAttempts++;
+    if(lockAttempts >= 5){
+      lockBlocked = true;
+      document.getElementById('lock-pass-input').value = '';
+      document.getElementById('lock-error').textContent='محاولات كثيرة. انتظر 30 ثانية...';
+      setTimeout(function(){
+        lockBlocked = false; lockAttempts = 0;
+        document.getElementById('lock-error').textContent='يمكنك المحاولة مجدداً';
+      }, 30000);
+    } else {
+      document.getElementById('lock-pass-input').value = '';
+      var remaining = 5 - lockAttempts;
+      document.getElementById('lock-error').textContent='كلمة المرور خاطئة • ' + remaining + ' محاولات متبقية';
+    }
+  }
+}
+
+function openLockSetup(){
+  var err=document.getElementById('lock-modal-err');
+  err.textContent='';
+  document.getElementById('lock-new-pass').value='';
+  document.getElementById('lock-confirm-pass').value='';
+  if(appPassword){
+    document.getElementById('lock-modal-title').textContent='تغيير كلمة المرور';
+    document.getElementById('lock-modal-text').textContent='أدخل كلمة المرور الجديدة';
+    document.getElementById('remove-lock-btn').style.display='block';
+  } else {
+    document.getElementById('lock-modal-title').textContent='إعداد كلمة المرور';
+    document.getElementById('lock-modal-text').textContent='أدخل كلمة مرور لحماية تطبيقك';
+    document.getElementById('remove-lock-btn').style.display='none';
+  }
+  openModal('lock-setup-modal');
+}
+
+function addNewCategory(){
+  var name=document.getElementById('new-cat-name').value;
+  if(name){
+    CATEGORIES.push({id:'cat_'+Date.now(), name:name, icon:'📌', color:'#818cf8'});
+    budgets[CATEGORIES[CATEGORIES.length-1].id]=0;
+    saveAll();
+    closeModal('add-cat-modal');
+    renderSettings();
+  }
+}
+
+function resetAll(){
+  transactions=[];
+  tasks=[];
+  notes=[];
+  budgets={};
+  for(var i=0;i<CATEGORIES.length;i++){budgets[CATEGORIES[i].id]=0;}
+  closeModal('reset-modal');
+  saveAll();
+  goTo('home');
+  showToast('تم التصفير');
+}
+
+function showToast(msg,type){
+  var t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className='toast show '+(type||'success');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){t.classList.remove('show');},2500);
+}
+
+/* ── CALCULATOR LOGIC ── */
+var calcCurrent='0', calcPrev='', calcOperator='', calcJustEvaled=false;
+var calcHistList=[];
+
+function calcUpdateDisplay(){
+  var resEl = document.getElementById('calc-result');
+  var exprEl = document.getElementById('calc-expr');
+  var useBtn = document.getElementById('calc-use-btn');
+  if(resEl) resEl.textContent = calcCurrent;
+  if(exprEl) exprEl.textContent = (calcPrev && calcOperator) ? (calcPrev + ' ' + calcOperator) : '';
+  if(useBtn) useBtn.style.display = (calcCurrent !== '0' && calcCurrent !== 'Err') ? 'block' : 'none';
+}
+
+function calcNum(n){
+  if(calcJustEvaled) { calcCurrent = n; calcJustEvaled = false; }
+  else { calcCurrent = (calcCurrent === '0') ? n : calcCurrent + n; }
+  calcUpdateDisplay();
+}
+
+function calcDot(){
+  if(calcJustEvaled){ calcCurrent='0.'; calcJustEvaled=false; }
+  else if(calcCurrent.indexOf('.')===-1){ calcCurrent+='.'; }
+  calcUpdateDisplay();
+}
+
+function calcOp(op){
+  if(calcOperator && !calcJustEvaled) calcEqual(true);
+  calcPrev = calcCurrent; calcOperator = op; calcJustEvaled = false; calcCurrent = '0';
+  calcUpdateDisplay();
+}
+
+function calcEqual(silent){
+  if(!calcOperator || !calcPrev) return;
+  var a = parseFloat(calcPrev), b = parseFloat(calcCurrent);
+  var res = 0;
+  if(calcOperator === '÷') res = (b === 0) ? 'Err' : a / b;
+  else if(calcOperator === '×') res = a * b;
+  else if(calcOperator === '+') res = a + b;
+  else if(calcOperator === '-') res = a - b;
+  var expr = calcPrev + ' ' + calcOperator + ' ' + b;
+  var resStr = (res === 'Err') ? 'Err' : parseFloat(res.toFixed(8)).toString();
+  if(!silent && res !== 'Err'){
+    calcHistList.unshift({expr: expr, val: resStr});
+    if(calcHistList.length > 5) calcHistList.pop();
+    renderCalcHistory();
+  }
+  calcCurrent = resStr; calcPrev = ''; calcOperator = ''; calcJustEvaled = true;
+  calcUpdateDisplay();
+}
+
+function calcClear(){ calcCurrent='0'; calcPrev=''; calcOperator=''; calcJustEvaled=false; calcUpdateDisplay(); }
+function calcDel(){
+  if(calcJustEvaled){ calcClear(); return; }
+  calcCurrent = (calcCurrent.length > 1) ? calcCurrent.slice(0, -1) : '0';
+  calcUpdateDisplay();
+}
+function calcSign(){
+  if(calcCurrent !== '0' && calcCurrent !== 'Err'){
+    calcCurrent = (calcCurrent.startsWith('-')) ? calcCurrent.slice(1) : '-' + calcCurrent;
+    calcUpdateDisplay();
+  }
+}
+function calcPercent(){
+  var v = parseFloat(calcCurrent);
+  if(!isNaN(v)){ calcCurrent = (v / 100).toString(); calcUpdateDisplay(); }
+}
+function useCalcResult(){
+  var val = parseFloat(calcCurrent);
+  if(!isNaN(val) && val > 0){
+    goTo('add');
+    setTimeout(function(){ document.getElementById('add-amount').value = val; }, 100);
+  }
+}
+function renderCalcHistory(){
+  var list = document.getElementById('calc-hist-list');
+  var title = document.getElementById('calc-hist-title');
+  if(!list) return;
+  title.textContent = calcHistList.length > 0 ? 'السجل الأخير' : '';
+  list.innerHTML = calcHistList.map(function(h){
+    return '<div class="calc-hist-item" onclick="calcHistUse(\''+h.val+'\')"><span class="calc-hist-expr">'+h.expr+' =</span><span class="calc-hist-val">'+h.val+'</span></div>';
+  }).join('');
+}
+function calcHistUse(v){ calcCurrent = v; calcJustEvaled = true; calcUpdateDisplay(); }
+function renderCalc(){ calcUpdateDisplay(); renderCalcHistory(); }
+
+/* ── TASKS LOGIC ── */
+function setTaskPriority(p){
+  taskPriority = p;
+  document.getElementById('pri-low').className  = 'priority-chip' + (p==='low'?' sel-low':'');
+  document.getElementById('pri-med').className  = 'priority-chip' + (p==='med'?' sel-med':'');
+  document.getElementById('pri-high').className = 'priority-chip' + (p==='high'?' sel-high':'');
+}
+
+function setTaskTab(t){
+  taskTab = t;
+  document.getElementById('tab-all').className    = 'task-tab' + (t==='all'?' active':'');
+  document.getElementById('tab-pending').className= 'task-tab' + (t==='pending'?' active':'');
+  document.getElementById('tab-done').className   = 'task-tab' + (t==='done'?' active':'');
+  renderTasksList();
+}
+
+function addTask(){
+  var inp = document.getElementById('new-task-input');
+  var title = inp.value.trim();
+  if(!title){ showToast('أدخل عنوان المهمة','error'); return; }
+  tasks.unshift({id:Date.now(), title:title, priority:taskPriority, done:false, date:new Date().toISOString().split('T')[0]});
+  inp.value = '';
+  saveAll();
+  renderTasks();
+  showToast('تمت إضافة المهمة ✓');
+}
+
+function toggleTask(id){
+  for(var i=0;i<tasks.length;i++){
+    if(tasks[i].id===id){ tasks[i].done=!tasks[i].done; break; }
+  }
+  saveAll();
+  renderTasks();
+}
+
+function deleteTask(id){
+  tasks = tasks.filter(function(t){return t.id!==id;});
+  saveAll();
+  renderTasks();
+  showToast('تم حذف المهمة');
+}
+
+function renderTasks(){
+  // update banner
+  var total=tasks.length, done=tasks.filter(function(t){return t.done;}).length;
+  document.getElementById('tasks-banner-counts').textContent = done + ' / ' + total;
+  document.getElementById('tasks-banner-sub').textContent = total===0?'لا توجد مهام':(done===total&&total>0?'أنجزت جميع المهام! 🎉':(total-done)+' مهمة متبقية');
+  renderTasksList();
+  setTaskPriority(taskPriority);
+}
+
+function renderTasksList(){
+  var filtered = tasks.filter(function(t){
+    if(taskTab==='pending') return !t.done;
+    if(taskTab==='done')    return t.done;
+    return true;
+  });
+  var priColors = {high:'#f87171', med:'#fbbf24', low:'#4ade80'};
+  var priLabels = {high:'عالية', med:'متوسطة', low:'منخفضة'};
+  var html = '';
+  for(var i=0;i<filtered.length;i++){
+    var t=filtered[i];
+    var col = priColors[t.priority]||'#94a3b8';
+    html += '<div class="task-item'+(t.done?' done':'')+'">'
+      + '<div class="task-check'+(t.done?' checked':'')+'" onclick="toggleTask('+t.id+')">'+(t.done?'✓':'')+'</div>'
+      + '<div class="task-body">'
+      + '<div class="task-title-text">'+t.title+'</div>'
+      + '<div class="task-meta"><span class="task-priority-dot" style="background:'+col+'"></span>'+priLabels[t.priority]+' • '+t.date+'</div>'
+      + '</div>'
+      + '<div class="task-actions"><button class="task-del-btn" onclick="deleteTask('+t.id+')">🗑</button></div>'
+      + '</div>';
+  }
+  document.getElementById('tasks-list').innerHTML = html || '<div class="empty-msg">لا توجد مهام</div>';
+}
+
+/* ── NOTES LOGIC ── */
+function renderNotes(){
+  var count = notes.length;
+  document.getElementById('notes-banner-count').textContent = count + ' ملاحظة';
+  var html = '';
+  for(var i=0;i<notes.length;i++){
+    var n=notes[i];
+    html += '<div class="note-card" style="background:'+n.color+'" onclick="openNoteEditor('+n.id+')">'
+      + '<button class="note-card-del" onclick="event.stopPropagation();deleteNote('+n.id+')">✕</button>'
+      + '<div class="note-card-title">'+escHtml(n.title||'بدون عنوان')+'</div>'
+      + '<div class="note-card-preview">'+escHtml(n.body)+'</div>'
+      + '<div class="note-card-date">'+n.date+'</div>'
+      + '</div>';
+  }
+  document.getElementById('notes-grid').innerHTML = html || '<div class="empty-msg" style="grid-column:span 2;padding:30px 0">اضغط + لإضافة ملاحظة</div>';
+}
+
+function escHtml(s){
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function deleteNote(id){
+  notes = notes.filter(function(n){return n.id!==id;});
+  saveAll();
+  renderNotes();
+  showToast('تم حذف الملاحظة');
+}
+
+function openNoteEditor(id){
+  editingNoteId = id;
+  prevScreen = currentScreen;
+  currentScreen = 'note-editor';
+  var screens=document.querySelectorAll('.screen');
+  for(var i=0;i<screens.length;i++){screens[i].classList.remove('active');}
+  document.getElementById('screen-note-editor').classList.add('active');
+  renderNoteEditor();
+}
+
+function renderNoteEditor(){
+  var note = null;
+  if(editingNoteId !== -1){
+    for(var i=0;i<notes.length;i++){if(notes[i].id===editingNoteId){note=notes[i];break;}}
+  }
+  document.getElementById('note-editor-title').textContent = note ? 'تعديل الملاحظة' : 'ملاحظة جديدة';
+  document.getElementById('note-title-input').value = note ? note.title : '';
+  document.getElementById('note-body-input').value  = note ? note.body  : '';
+  selectedNoteColor = note ? note.color : NOTE_COLORS[0];
+
+  var colorsHTML = '';
+  for(var i=0;i<NOTE_COLORS.length;i++){
+    var c=NOTE_COLORS[i];
+    var sel=(c===selectedNoteColor);
+    colorsHTML += '<button class="note-color-btn'+(sel?' selected':'')+'" style="background:'+c+'" data-c="'+c+'" onclick="selectNoteColor(\''+c+'\')"></button>';
+  }
+  document.getElementById('note-colors').innerHTML = colorsHTML;
+}
+
+function selectNoteColor(c){
+  selectedNoteColor = c;
+  var btns = document.getElementById('note-colors').querySelectorAll('.note-color-btn');
+  for(var i=0;i<btns.length;i++){
+    btns[i].classList.toggle('selected', btns[i].getAttribute('data-c')===c);
+  }
+}
+
+function saveNote(){
+  var title = document.getElementById('note-title-input').value.trim();
+  var body  = document.getElementById('note-body-input').value.trim();
+  if(!title && !body){ showToast('الملاحظة فارغة','error'); return; }
+  var today = new Date().toISOString().split('T')[0];
+  if(editingNoteId === -1){
+    notes.unshift({id:Date.now(), title:title, body:body, color:selectedNoteColor, date:today});
+  } else {
+    for(var i=0;i<notes.length;i++){
+      if(notes[i].id===editingNoteId){
+        notes[i].title=title; notes[i].body=body; notes[i].color=selectedNoteColor; notes[i].date=today; break;
+      }
+    }
+  }
+  saveAll();
+  showToast('تم الحفظ ✓');
+  goTo('notes');
+}
+
+// INITIALIZE
+setTaskPriority('low');
+// Apply saved theme
+if(isLightMode) document.body.classList.add('light');
+// Show lock screen if password is set
+if(appPassword){
+  document.getElementById('lock-screen').classList.add('show');
+}
+// Restore notification schedules
+if(notifSettings.daily)   scheduleDailyReminder();
+if(notifSettings.monthly) scheduleMonthlyReport();
+renderHome();
+
+/* ══════════════════════════════════════════
+   PWA — Install Prompt
+══════════════════════════════════════════ */
+var deferredInstallPrompt = null;
+
+window.addEventListener('beforeinstallprompt', function(e){
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  showInstallBanner();
+});
+
+function showInstallBanner(){
+  if(document.getElementById('install-banner')) return;
+  var banner = document.createElement('div');
+  banner.id = 'install-banner';
+  banner.style.cssText = [
+    'position:absolute','bottom:90px','left:12px','right:12px',
+    'background:linear-gradient(135deg,#312e81,#4f46e5)',
+    'border:1px solid rgba(129,140,248,0.4)',
+    'border-radius:16px','padding:12px 14px',
+    'z-index:998','display:flex','align-items:center','gap:10px',
+    'box-shadow:0 8px 32px rgba(99,102,241,0.4)',
+    'animation:notifSlideIn 0.4s cubic-bezier(.2,.8,.3,1)'
+  ].join(';');
+  banner.innerHTML =
+    '<div style="font-size:28px">📲</div>'+
+    '<div style="flex:1">'+
+    '<div style="font-size:13px;font-weight:700;color:#fff">أضف للشاشة الرئيسية</div>'+
+    '<div style="font-size:11px;color:rgba(255,255,255,0.7);margin-top:2px">استخدمه كتطبيق مستقل</div>'+
+    '</div>'+
+    '<button onclick="installPWA()" style="background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.3);color:#fff;border-radius:10px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">تثبيت</button>'+
+    '<button onclick="document.getElementById(\'install-banner\').remove()" style="background:none;border:none;color:rgba(255,255,255,0.6);font-size:18px;cursor:pointer;padding:0 4px">✕</button>';
+  document.querySelector('.phone').appendChild(banner);
+}
+
+function installPWA(){
+  if(!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.then(function(r){
+    if(r.outcome==='accepted'){
+      var b=document.getElementById('install-banner');
+      if(b) b.remove();
+      showToast('تم التثبيت بنجاح 🎉');
+    }
+    deferredInstallPrompt = null;
+  });
+}
+
+window.addEventListener('appinstalled', function(){
+  var b=document.getElementById('install-banner');
+  if(b) b.remove();
+  showToast('تم إضافة التطبيق للشاشة الرئيسية ✓');
+});
+
+/* -- Service Worker (inline) -- */
+if('serviceWorker' in navigator){
+  var swCode = [
+    "var CACHE='budget-app-v1';",
+    "var ASSETS=['/'];",
+    "self.addEventListener('install',function(e){",
+    "  e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(ASSETS);}));",
+    "  self.skipWaiting();",
+    "});",
+    "self.addEventListener('activate',function(e){",
+    "  e.waitUntil(caches.keys().then(function(keys){",
+    "    return Promise.all(keys.filter(function(k){return k!==CACHE;}).map(function(k){return caches.delete(k);}));",
+    "  }));",
+    "  self.clients.claim();",
+    "});",
+    "self.addEventListener('fetch',function(e){",
+    "  e.respondWith(caches.match(e.request).then(function(r){return r||fetch(e.request);}));",
+    "});"
+  ].join('\n');
+  var blob = new Blob([swCode], {type:'application/javascript'});
+  var swUrl = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl).catch(function(){});
+}
+</script>
+</body>
+</html>
